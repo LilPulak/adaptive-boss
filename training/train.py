@@ -168,7 +168,7 @@ def main():
     ap.add_argument("--exp4", action="store_true",
                     help="Experiment 4: as --exp3 but with the stance rules (ruleset 'durus') "
                          "-> models/exp4_<variant>_s<seed>.zip. --variant v1: the v1 player "
-                         "model instead of zeros, no oracle.")
+                         "model instead of zeros, no oracle. --variant on: the v0 player model only (control).")
     ap.add_argument("--pool", choices=("default", "train", "train3"), default=None)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int, default=1_000_000)
@@ -183,11 +183,13 @@ def main():
     pm_version = "v0"
     if args.variant == "v1" and not args.exp4:
         ap.error("--variant v1 needs --exp4")
+    if args.variant == "on" and args.exp3:
+        ap.error("--exp3 needs --variant off or oracle")
     if args.exp3 or args.exp4:
-        if args.variant not in ("off", "oracle", "v1"):
-            ap.error("--exp3/--exp4 need --variant off or oracle (or v1 with --exp4)")
-        use_pm = args.variant == "v1"
-        pm_version = "v1" if use_pm else "v0"
+        if args.variant not in ("off", "oracle", "v1", "on"):
+            ap.error("--exp3/--exp4 need --variant off or oracle (or v1/on with --exp4)")
+        use_pm = args.variant in ("v1", "on")       # on = the v0 block only (v1 control)
+        pm_version = "v1" if args.variant == "v1" else "v0"
         pool = args.pool or "train3"
         name = args.out or f"{'exp4' if args.exp4 else 'exp3'}_{args.variant}_s{args.seed}"
     elif args.variant:

@@ -672,16 +672,39 @@ Player win rate per group, mean ± std over 5 seeds, lower = stronger boss:
 [`results/exp4_v1_control.md`](results/exp4_v1_control.md), 200 battles per opponent): parts of
 the block are blanked at evaluation time. Blanking the archetype scores costs +1.7 pp, and the
 n-grams +0.2 pp (not used). Blanking both costs +2.4 pp, and zeroing the v0 part costs +4.7 pp.
-**The v0 habit rates carry at least as much of the gain as the archetype scores.** In the base
-game v0 gave nothing; under the stance rules it may. The clean test is a v0-only model under
-`durus` (`--exp4` with the v0 block on), which has not been trained.
+
+### Control: v0 alone under the stance rules
+
+Because the v0 part carried so much, the same setup was trained with **only the v0 block**
+(`--exp4 --variant on`, 5 seeds × 1M steps, label RL-on). In the base game v0 gave nothing.
+
+| Boss | old 7 | single | switching | mixed | held-out | all |
+|---|---|---|---|---|---|---|
+| RL-off | 7.5±0.4 | 19.9±1.3 | 33.7±1.1 | 27.0±0.6 | 29.5±1.0 | 23.5±0.5 |
+| RL-on (v0) | 5.7±0.8 | 16.4±0.5 | 31.2±0.7 | 25.5±0.9 | 27.7±0.9 | 21.3±0.5 |
+| RL-v1 | 5.6±1.0 | 14.1±0.8 | 29.6±0.6 | 24.5±0.7 | 27.2±0.8 | 20.2±0.4 |
+| RL-oracle | 6.7±0.5 | 13.3±2.8 | 24.9±4.1 | 21.7±1.5 | 24.5±2.4 | 18.2±2.2 |
+
+- **v0 − off: −2.2 pp [−3.0, −1.5].** Under the stance rules the v0 habit rates do pay.
+  The CI excludes 0 in every group.
+- **v1 − v0: −1.1 pp [−1.7, −0.4].** The v1 additions add a third of v1's total gain. It is
+  significant on single archetypes (−2.4) and switching bots (−1.6), but not on mixed bots
+  (−0.9 [−2.2, +0.3]) or the held-out pairs (−0.5 [−1.8, +0.8]).
+- The clearest v1 gain is Control: 8.7% player wins with v0 and 0.5% with v1. The archetype
+  score lets the boss keep İrade up. Pivot does not improve (31.4% → 32.2%).
+
+**Reading.** The off–oracle gap is 5.3 pp. v0 closes ~40% of it and v1 ~62%. The archetype
+posterior adds a real but small step over v0, and the gain does not carry to new combinations
+of strategies. The rest of the gap sits in the non-stationary groups, where the posterior is
+right on only 69–80% of turns. A better v1 would have to detect a switch faster, or tell the
+mixture apart, rather than add more features of the same kind.
 
 ## Roadmap
 
 1. ✅ Battle engine, data, tests, CLI, batch simulator
 2. ✅ 5 archetype bots + scripted adaptive boss; balance pass v1
 3. ✅ Gymnasium environment (boss as agent, action masks, player-model features v0)
-4. ✅ In-fight player model (n-gram + archetype scores): v1 trained under the stance rules, −3.3 pp vs off
+4. ✅ In-fight player model (n-gram + archetype scores): under the stance rules v0 −2.2 pp and v1 −3.3 pp vs off
 5. ✅ Boss policy with MaskablePPO, with vs. without the player-model input (ablation)
 6. ✅ Archetype × boss win-rate matrix for the trained boss
 7. Godot 4 front-end, policy exported to ONNX
@@ -713,6 +736,6 @@ training/
   pm1_checks.py      player-model v1 gates: identification and value (stance rules)
   pm1_control.py     which part of the v1 block the RL-v1 models use
   plots.py     README figures
-models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|oracle|v1>_s<seed>.zip)
+models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|on|oracle|v1>_s<seed>.zip)
 results/       CSV/Markdown tables, learning curves, figures
 ```

@@ -201,13 +201,17 @@ def exp2_adaptation():
 # ---- Experiment 3 --------------------------------------------------------------------
 EXP3 = (("off", "RL-off", ORANGE), ("oracle", "RL-oracle (true strategy)", AQUA))
 V1 = ("v1", "RL-v1 (player model v1)", BLUE)
+ON = ("on", "RL-on (player model v0)", "#8a5cd1")
 
 
 def _variants(prefix):
     """Experiment 4 figures also show the player-model v1 models once they exist."""
-    if prefix == "exp4" and any((RES / "curves").glob("exp4_v1_s*.csv")):
-        return EXP3 + (V1,)
-    return EXP3
+    out = EXP3
+    if prefix == "exp4":
+        for v in (ON, V1):
+            if any((RES / "curves").glob(f"exp4_{v[0]}_s*.csv")):
+                out = out + (v,)
+    return out
 
 
 def exp3_learning_curves(prefix="exp3"):
@@ -243,7 +247,7 @@ def exp3_groups(prefix="exp3"):
     groups = ["old", "single", "switching", "mixed", "held-out"]
     x = np.arange(len(groups))
     variants = _variants(prefix)
-    w = 0.36 if len(variants) == 2 else 0.25
+    w = {2: 0.36, 3: 0.25}.get(len(variants), 0.19)
     fig, ax = plt.subplots(figsize=(8.5, 4.6), dpi=150)
     for k, (v, name, col) in enumerate(variants):
         g = gm[gm.boss == f"RL-{v}"].groupby("group").player_win
