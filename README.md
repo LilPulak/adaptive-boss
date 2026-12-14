@@ -639,20 +639,49 @@ A caveat: the table is fitted on the same four bot families it is tested on, wit
 and bosses. The held-out pairs are new combinations of known strategies, not new strategies.
 Against human players the table would have to be re-fitted on their data.
 
-### Training (pending approval)
+### Training and results
 
-`python -m training.train --exp4 --variant v1 --seed <0-4>` trains with the Experiment 4
-setup: TRAIN3, 1M steps, same hyperparameters, reward and ruleset. It uses the v1 block
-instead of zeros, and no oracle. `python -m training.evaluate --exp4` then adds RL-v1 and the
-scripted PM1-slow to the Experiment 4 tables, with v1 − off and v1 − oracle. A 50k-step check
-run reached 57% boss wins with no errors, at ~1,100 steps/s with 4 envs.
+5 seeds × 1M steps, `python -m training.train --exp4 --variant v1 --seed <0-4>`. This is the
+Experiment 4 setup (TRAIN3, same hyperparameters, reward and ruleset). The player-model block
+is v1 instead of zeros, with no oracle. Every run ends at 76–80% boss wins on the training pool.
+Evaluation: `python -m training.evaluate --exp4 --n 400 --workers 4 --only RL-v1 PM1-slow`
+adds the new rows to the Experiment 4 tables with the same seeds and teams
+([`results/exp4_effects.md`](results/exp4_effects.md), [`results/exp4_eval_table.md`](results/exp4_eval_table.md)).
+
+![Experiment 4 groups with v1](results/exp4_groups.png)
+
+Player win rate per group, mean ± std over 5 seeds, lower = stronger boss:
+
+| Boss | old 7 | single | switching | mixed | held-out | all |
+|---|---|---|---|---|---|---|
+| RL-off | 7.5±0.4 | 19.9±1.3 | 33.7±1.1 | 27.0±0.6 | 29.5±1.0 | 23.5±0.5 |
+| **RL-v1** | **5.6±1.0** | **14.1±0.8** | **29.6±0.6** | **24.5±0.7** | **27.2±0.8** | **20.2±0.4** |
+| RL-oracle | 6.7±0.5 | 13.3±2.8 | 24.9±4.1 | 21.7±1.5 | 24.5±2.4 | 18.2±2.2 |
+| PM1 (scripted) | 20.9 | 26.6 | 42.6 | 44.5 | 44.8 | 37.4 |
+
+- **v1 − off: −3.3 pp over all opponents, 95% CI [−4.0, −2.6].** The CI excludes 0 in every
+  group, held-out pairs included (−2.3 [−3.6, −1.0]).
+- **v1 − oracle: +2.0 pp [−0.7, +4.7].** v1 closes ~62% of the off–oracle gap overall: ~90% on
+  single archetypes (14.1 vs 13.3, not significantly different) and ~47% on the non-stationary
+  groups (27.1 vs 23.7). On mixed bots the oracle stays significantly better (+2.8 [+1.0, +4.6]).
+- Against single archetypes, v1 beats the oracle on Control (0.5% vs 4.9%) and is close on
+  Sweeper (2.0% vs 0.4%). The remaining gap is Wall and Pivot.
+- v1 is also the most stable variant: seed spread is 0.4–1.0 pp, against 1.5–4.1 for the oracle.
+
+**What the model uses** (`python -m training.pm1_control`,
+[`results/exp4_v1_control.md`](results/exp4_v1_control.md), 200 battles per opponent): parts of
+the block are blanked at evaluation time. Blanking the archetype scores costs +1.7 pp, and the
+n-grams +0.2 pp (not used). Blanking both costs +2.4 pp, and zeroing the v0 part costs +4.7 pp.
+**The v0 habit rates carry at least as much of the gain as the archetype scores.** In the base
+game v0 gave nothing; under the stance rules it may. The clean test is a v0-only model under
+`durus` (`--exp4` with the v0 block on), which has not been trained.
 
 ## Roadmap
 
 1. ✅ Battle engine, data, tests, CLI, batch simulator
 2. ✅ 5 archetype bots + scripted adaptive boss; balance pass v1
 3. ✅ Gymnasium environment (boss as agent, action masks, player-model features v0)
-4. In-fight player model (n-gram + archetype scores): v1 features and gates done, training pending
+4. ✅ In-fight player model (n-gram + archetype scores): v1 trained under the stance rules, −3.3 pp vs off
 5. ✅ Boss policy with MaskablePPO, with vs. without the player-model input (ablation)
 6. ✅ Archetype × boss win-rate matrix for the trained boss
 7. Godot 4 front-end, policy exported to ONNX
@@ -682,7 +711,8 @@ training/
   exp4_checks.py     Experiment 4 gate: value of knowing the opponent in advance (stance rules)
   fit_player_model.py  fits the player-model v1 behaviour table
   pm1_checks.py      player-model v1 gates: identification and value (stance rules)
+  pm1_control.py     which part of the v1 block the RL-v1 models use
   plots.py     README figures
-models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|oracle>_s<seed>.zip)
+models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|oracle|v1>_s<seed>.zip)
 results/       CSV/Markdown tables, learning curves, figures
 ```

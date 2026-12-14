@@ -112,6 +112,9 @@ def main():
     ap.add_argument("--exp4", action="store_true",
                     help="Experiment 4: as --exp3, ruleset 'durus', models/exp4_*")
     ap.add_argument("--workers", type=int, default=1, help="--exp2/--exp3: parallel bosses")
+    ap.add_argument("--only", nargs="+", default=None,
+                    help="--exp3/--exp4: evaluate only these boss labels (e.g. RL-v1 PM1-slow) and "
+                         "replace their rows in the existing raw CSVs; the other rows are kept")
     args = ap.parse_args()
     if args.exp2:
         return main_exp2(args)
@@ -600,15 +603,25 @@ def main_exp3(args, prefix: str = "exp3", ruleset: str = "base"):
 
     out = ROOT / "results"
     if not args.summarize_only:
+        only = getattr(args, "only", None)
         jobs = [(label, var, seed, spec, args.n, EXP3_OPPONENTS, ruleset)
-                for label, var, seed, spec in _exp3_bosses(ROOT / args.models, prefix)]
+                for label, var, seed, spec in _exp3_bosses(ROOT / args.models, prefix)
+                if not only or label in only]
         if args.workers > 1:
             with mp.get_context("fork").Pool(args.workers) as pool:
                 results = pool.map(_eval_one3, jobs, chunksize=1)
         else:
             results = [_eval_one3(j) for j in jobs]
-        write_csv(out / f"{prefix}_eval_raw.csv", [r for raw, _ in results for r in raw])
-        write_csv(out / f"{prefix}_turn_actions.csv", [r for _, t in results for r in t])
+        new_raw = [r for raw, _ in results for r in raw]
+        new_turns = [r for _, t in results for r in t]
+        if only:   # keep the other bosses' rows from the previous run
+            import csv as _csv
+            for fname, new in ((f"{prefix}_eval_raw.csv", new_raw), (f"{prefix}_turn_actions.csv", new_turns)):
+                with open(out / fname) as f:
+                    old = [r for r in _csv.DictReader(f) if r["boss"] not in only]
+                new[:0] = old
+        write_csv(out / f"{prefix}_eval_raw.csv", new_raw)
+        write_csv(out / f"{prefix}_turn_actions.csv", new_turns)
     import pandas as pd
     raw = pd.read_csv(out / f"{prefix}_eval_raw.csv", dtype={"seed": str}, keep_default_na=False)
     turns = pd.read_csv(out / f"{prefix}_turn_actions.csv", dtype={"seed": str, "rel_turn": str},

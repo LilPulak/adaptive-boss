@@ -200,13 +200,21 @@ def exp2_adaptation():
 
 # ---- Experiment 3 --------------------------------------------------------------------
 EXP3 = (("off", "RL-off", ORANGE), ("oracle", "RL-oracle (true strategy)", AQUA))
+V1 = ("v1", "RL-v1 (player model v1)", BLUE)
+
+
+def _variants(prefix):
+    """Experiment 4 figures also show the player-model v1 models once they exist."""
+    if prefix == "exp4" and any((RES / "curves").glob("exp4_v1_s*.csv")):
+        return EXP3 + (V1,)
+    return EXP3
 
 
 def exp3_learning_curves(prefix="exp3"):
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.0), dpi=150, sharey=True)
     for ax, (title, held) in zip(axes, (("TRAIN3 pool (all training opponents)", False),
                                         ("HELD-OUT3 pairs (8 opponents)", True))):
-        for v, name, col in EXP3:
+        for v, name, col in _variants(prefix):
             curves = []
             for f in sorted((RES / "curves").glob(f"{prefix}_{v}_s*.csv")):
                 d = pd.read_csv(f, keep_default_na=False)
@@ -234,13 +242,14 @@ def exp3_groups(prefix="exp3"):
     gm = pd.read_csv(RES / f"{prefix}_group_means.csv", dtype={"seed": str})
     groups = ["old", "single", "switching", "mixed", "held-out"]
     x = np.arange(len(groups))
-    w = 0.36
+    variants = _variants(prefix)
+    w = 0.36 if len(variants) == 2 else 0.25
     fig, ax = plt.subplots(figsize=(8.5, 4.6), dpi=150)
-    for k, (v, name, col) in enumerate(EXP3):
+    for k, (v, name, col) in enumerate(variants):
         g = gm[gm.boss == f"RL-{v}"].groupby("group").player_win
         mean, std = g.mean().reindex(groups), g.std().reindex(groups)
         n = gm[gm.boss == f"RL-{v}"].seed.nunique()
-        pos = x + (k - 0.5) * (w + 0.02)
+        pos = x + (k - (len(variants) - 1) / 2) * (w + 0.02)
         ax.bar(pos, mean, width=w, color=col, label=f"{name} (mean ± std, {n} seeds)")
         ax.errorbar(pos, mean, yerr=std, fmt="none", ecolor=TEXT, elinewidth=1, capsize=3)
         for px, val in zip(pos, mean):   # inside the bar foot, clear of the error bars
@@ -248,10 +257,13 @@ def exp3_groups(prefix="exp3"):
                     fontweight="bold")
     refs = (("Greedy", "_"), ("Counter", "x")) if prefix == "exp3" else \
         (("Greedy", "_"), ("Heavy", "x"), ("StanceOracle", "^"))
+    if (gm.boss == "PM1-slow").any():
+        refs += (("PM1-slow", "o"),)
     for b, marker in refs:
         s = gm[gm.boss == b].groupby("group").player_win.mean().reindex(groups)
         name = {"StanceOracle": "scripted oracle (right stance from turn 1)",
-                "Heavy": "Heavy (scripted, no stances)"}.get(b, f"{b}Boss")
+                "Heavy": "Heavy (scripted, no stances)",
+                "PM1-slow": "PM1 (scripted, stance from player model v1)"}.get(b, f"{b}Boss")
         ax.scatter(x, s, marker=marker, s=120 if marker == "_" else 36, color=TEXT, linewidths=2,
                    zorder=5, label=name)
     ax.set_xticks(x, ["old 7", "single archetype", "switching (train)", "mixed (train)", "held-out pairs"])
@@ -272,7 +284,7 @@ def exp3_adaptation(prefix="exp3"):
     fig, axes = plt.subplots(1, 2, figsize=(10, 4.6), dpi=150, sharey=True)
     for ax, subset in zip(axes, ("train", "held-out")):
         d = a[a.subset == subset]
-        for v, name, col in EXP3:
+        for v, name, col in _variants(prefix):
             g = d[d.boss == f"RL-{v}"].groupby("rel_turn")
             for metric, ls in (("tv_to_B", "-"), ("tv_to_A", ":")):
                 m = g[metric].mean()
