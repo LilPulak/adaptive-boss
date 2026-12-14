@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from .data import GameData, Move, load_data
 from .models import (Combatant, Intent, Recharge, ShellChange, Switch, UseMove,
                      stage_multiplier)
+from .player_model_v1 import decision_context
 
 DAMAGE_SCALE = 0.5
 STAB = 1.25
@@ -126,6 +127,9 @@ class TurnRecord:
     boss_action: object
     intent: Intent
     active_hero: str
+    # what the player could see when choosing (player_model_v1.decision_context); bookkeeping
+    # only, no rule reads it
+    context: tuple | None = None
 
 
 class Battle:
@@ -282,6 +286,7 @@ class Battle:
         start = len(self.log)
         boss_action, intent = self._boss_action, self.intent
         hero_at_start = self.active_hero
+        context = decision_context(self)
 
         self.player_switched_this_turn = False
         for c in (*self.team, self.boss):
@@ -303,7 +308,8 @@ class Battle:
         if not self.over:
             self._end_of_turn()
 
-        self.history.append(TurnRecord(self.turn, player_action, boss_action, intent, hero_at_start.id))
+        self.history.append(TurnRecord(self.turn, player_action, boss_action, intent, hero_at_start.id,
+                                      context))
         self.intent = None
         self._boss_action = None
         return self.log[start:]

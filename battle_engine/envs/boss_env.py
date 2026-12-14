@@ -20,7 +20,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from .. import player_model
+from .. import player_model, player_model_v1
 from ..bots import (ARCHETYPES, MIXABLE, ArchetypeBot, MixedBot, SwitchingBot,
                     with_common_moveset)
 from ..data import load_data
@@ -54,14 +54,17 @@ def boss_action_list(data) -> list:
 ORACLE_CLASSES = ("supurucu", "duvar", "pivot", "kombo", "kontrol", "greedy", "random")
 
 
-def observation_size(data, use_oracle: bool = False) -> int:
+PLAYER_MODELS = {"v0": player_model, "v1": player_model_v1}
+
+
+def observation_size(data, use_oracle: bool = False, player_model_version: str = "v0") -> int:
     nt, ns = len(data.types), len(data.species)
     boss = 1 + 1 + nt + 3 + len(STATUSES) + 1 + len(MARKS) + 3 + 1 + len(STATUSES)
     hero = 1 + ns + nt + 3 + len(STATUSES) + 1 + len(MARKS) + 4
     bench = 2 * (1 + 1 + nt)
     glob = 5
     stance = len(data.stances) + 1 if data.stances else 0   # ruleset 'durus' only
-    return (boss + hero + bench + glob + stance + player_model.N_FEATURES
+    return (boss + hero + bench + glob + stance + PLAYER_MODELS[player_model_version].N_FEATURES
             + (len(ORACLE_CLASSES) if use_oracle else 0))
 
 
@@ -99,7 +102,8 @@ def _status_block(c) -> list[float]:
 
 
 def build_observation(b, data, *, use_player_model: bool = True, max_turns: int = 100,
-                      turn: int | None = None, oracle: np.ndarray | None = None) -> np.ndarray:
+                      turn: int | None = None, oracle: np.ndarray | None = None,
+                      player_model_version: str = "v0") -> np.ndarray:
     """The env observation for battle `b`. `turn` overrides b.turn: Battle.begin_turn
     increments the counter before asking the boss policy, so a policy called from
     inside the engine passes b.turn - 1 to match what the env showed the agent."""
@@ -133,8 +137,9 @@ def build_observation(b, data, *, use_player_model: bool = True, max_turns: int 
     # the boss's own stance (ruleset 'durus' only; absent in 'base', so its obs is unchanged)
     if data.stances:
         v += _onehot(b.stance, data.stances) + [b.stance_turns / 4]
-    # player model (zeros in the ablation)
-    pm = player_model.features(b) if use_player_model else np.zeros(player_model.N_FEATURES)
+    # player model (zeros in the ablation); v1 = v0's block followed by n-grams + archetype scores
+    pmod = PLAYER_MODELS[player_model_version]
+    pm = pmod.features(b) if use_player_model else np.zeros(pmod.N_FEATURES)
     parts = [np.asarray(v, dtype=np.float32), pm.astype(np.float32)]
     if oracle is not None:   # oracle variant only; absent by default, so the obs is unchanged
         parts.append(np.asarray(oracle, dtype=np.float32))
@@ -262,11 +267,12 @@ class BossEnv(gym.Env):
 
     def __init__(self, opponents: list[Opponent] | None = None, *, use_player_model: bool = True,
                  use_oracle: bool = False, max_turns: int = 100, render_mode: str | None = None,
-                 data=None):
+                 data=None, player_model_version: str = "v0"):
         self.data = data or load_data()
         self.opponents = opponents or default_opponents()
         self.use_player_model = use_player_model
         self.use_oracle = use_oracle
+        self.player_model_version = player_model_version
         self.max_turns = max_turns
         self.render_mode = render_mode
 
@@ -290,7 +296,7 @@ class BossEnv(gym.Env):
 
     @property
     def obs_size(self) -> int:
-        return observation_size(self.data, self.use_oracle)
+        return observation_size(self.data, self.use_oracle, self.player_model_version)
 
     # ---- gym API --------------------------------------------------------------
 
@@ -370,7 +376,8 @@ class BossEnv(gym.Env):
     def _obs(self) -> np.ndarray:
         oracle = oracle_features(self.player) if self.use_oracle else None
         return build_observation(self.battle, self.data, use_player_model=self.use_player_model,
-                                 max_turns=self.max_turns, oracle=oracle)
+                                 max_turns=self.max_turns, oracle=oracle,
+                                 player_model_version=self.player_model_version)
 
     def _info(self) -> dict:
         b = self.battle

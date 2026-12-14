@@ -146,12 +146,14 @@ class TrainedBoss:
     """
 
     def __init__(self, model_path, use_player_model: bool = True, deterministic: bool = True,
-                 max_turns: int = 100, device: str = "cpu", use_oracle: bool = False):
+                 max_turns: int = 100, device: str = "cpu", use_oracle: bool = False,
+                 player_model_version: str = "v0"):
         from sb3_contrib import MaskablePPO  # lazy: the engine itself has no ML dependency
 
         self.model = MaskablePPO.load(str(model_path), device=device)
         self.use_player_model = use_player_model
         self.use_oracle = use_oracle
+        self.player_model_version = player_model_version
         self.opponent = None
         self.deterministic = deterministic
         self.max_turns = max_turns
@@ -185,7 +187,8 @@ class TrainedBoss:
             oracle = oracle_features(self.opponent)
         # begin_turn() has already incremented battle.turn; the env observed it before that.
         obs = build_observation(battle, battle.data, use_player_model=self.use_player_model,
-                                max_turns=self.max_turns, turn=battle.turn - 1, oracle=oracle)
+                                max_turns=self.max_turns, turn=battle.turn - 1, oracle=oracle,
+                                player_model_version=getattr(self, "player_model_version", "v0"))
         mask = np.zeros(len(self._actions), dtype=bool)
         for a in legal:
             mask[self._index[a]] = True

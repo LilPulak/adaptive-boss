@@ -593,12 +593,66 @@ There is still no clean adaptation curve ([`results/exp4_adaptation.csv`](result
 - **Gate 1 (≥ 50% archetype-specific decisions) still fails for supurucu, pivot and kontrol.** The opponents are the Experiment 3 bots.
 - `runs/` and `logs/` are not committed. The 10 models (~2.6 MB each) are in `models/exp4_<off|oracle>_s<seed>.zip`.
 
+## Player model v1 (stance rules)
+
+Experiment 4 left a 5–9 pp gap between the boss that knows the opponent (RL-oracle) and the
+one that does not (RL-off). Player model v1 tries to close it from behaviour alone.
+
+### The features (`battle_engine/player_model_v1.py`)
+
+The v1 block is v0's 18 features followed by 30 new ones:
+
+- **n-grams (21):** what the player is likely to do next, over 7 action classes (attack, heavy,
+  setup, heal, protect, status, switch). A decayed bigram P(next | last class), and two decayed
+  unigrams, one for turns the boss telegraphed an attack and one for the other turns.
+- **archetype scores (8 + 1):** a posterior over Sweeper, Wall, Pivot and Control, with a fast
+  (decay 0.7) and a slow (0.95) memory, plus how many turns carried evidence. The likelihoods
+  come from a **learned** behaviour table P(action class | decision context, archetype). The
+  context is what any player model can see when the player chooses: the telegraphed intent,
+  the hero's HP bucket, its ATK stage, whether the boss's type hits it super-effectively,
+  whether a healthier bench mate resists better, and whether the boss has a status
+  (144 contexts). The engine stores it in `TurnRecord.context`. The rules are unchanged.
+
+The table is fitted by `python -m training.fit_player_model` from 3,000 battles per archetype.
+These are the four single common-moveset bots against a rotation of scripted bosses, on seeds
+disjoint from every gate, evaluation and training seed. It is stored in
+`battle_engine/player_model_v1.json`. The posterior never reads the bot code or the true
+archetype. The base observation, and every older model, is unchanged (`player_model_version`
+defaults to `"v0"`).
+
+### Gates (no training), `python -m training.pm1_checks`
+
+[`results/pm1_checks.md`](results/pm1_checks.md): 400 battles per opponent, the Experiment 4
+gate seeds and teams.
+
+- **A, identification: pass.** The slow posterior names the single archetypes on 96–100% of
+  turns from turn 2, Sweeper vs Pivot included. Against the switching and mixed bots it
+  matches the strategy in use on 69–80% of turns.
+- **B, value: pass (+8.0 pp, ≥ 5 required).** **PM1** is the Experiment 4 stance boss whose
+  stance answers the posterior's argmax once it is ≥ 0.6. It averages 38.7% player wins over the
+  28 opponents. The best blind boss (Always-Yansıtma) is at 46.7%, Reactive at 51.8% and Oracle
+  at 23.6%. PM1 recovers about 35% of the oracle's gain: 70% on single archetypes, 26% on the
+  held-out pairs and ~0–14% on mixed bots. The biggest loss is Sweeper: 36.5% against the
+  oracle's 0.2%, because Sweeper boosts on turn 1, before any evidence exists.
+
+A caveat: the table is fitted on the same four bot families it is tested on, with other seeds
+and bosses. The held-out pairs are new combinations of known strategies, not new strategies.
+Against human players the table would have to be re-fitted on their data.
+
+### Training (pending approval)
+
+`python -m training.train --exp4 --variant v1 --seed <0-4>` trains with the Experiment 4
+setup: TRAIN3, 1M steps, same hyperparameters, reward and ruleset. It uses the v1 block
+instead of zeros, and no oracle. `python -m training.evaluate --exp4` then adds RL-v1 and the
+scripted PM1-slow to the Experiment 4 tables, with v1 − off and v1 − oracle. A 50k-step check
+run reached 57% boss wins with no errors, at ~1,100 steps/s with 4 envs.
+
 ## Roadmap
 
 1. ✅ Battle engine, data, tests, CLI, batch simulator
 2. ✅ 5 archetype bots + scripted adaptive boss; balance pass v1
 3. ✅ Gymnasium environment (boss as agent, action masks, player-model features v0)
-4. In-fight player model (n-gram + archetype scores)
+4. In-fight player model (n-gram + archetype scores): v1 features and gates done, training pending
 5. ✅ Boss policy with MaskablePPO, with vs. without the player-model input (ablation)
 6. ✅ Archetype × boss win-rate matrix for the trained boss
 7. Godot 4 front-end, policy exported to ONNX
@@ -615,6 +669,7 @@ battle_engine/
   bots.py      5 archetype player bots + SwitchingBot / MixedBot (Exp. 2) + common moveset (Exp. 3)
   balance.py   archetype × boss win-rate matrix
   player_model.py  in-fight player features (v0)
+  player_model_v1.py  v0 + n-grams + archetype posterior (fitted table: player_model_v1.json)
   envs/        Gymnasium env (AdaptiveBoss-v0)
   sim.py       batch simulation
   cli.py       play in the terminal
@@ -625,6 +680,8 @@ training/
   oracle_control.py  Experiment 2/3 control: oracle models with a falsified oracle input
   exp3_checks.py     Experiment 3 gates: distinguishability and training-free profitability
   exp4_checks.py     Experiment 4 gate: value of knowing the opponent in advance (stance rules)
+  fit_player_model.py  fits the player-model v1 behaviour table
+  pm1_checks.py      player-model v1 gates: identification and value (stance rules)
   plots.py     README figures
 models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|oracle>_s<seed>.zip)
 results/       CSV/Markdown tables, learning curves, figures

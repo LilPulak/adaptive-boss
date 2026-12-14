@@ -1,4 +1,4 @@
-Player win rate (pp), group mean per training seed, then mean±std over seeds. Negative = the oracle boss is stronger. nonstationary = switching + mixed + held-out (seed means over the 24 opponents).
+Player win rate (pp), group mean per training seed, then mean±std over seeds. Negative = the first boss is stronger. In the oracle/off rows of the CSV, oracle_* is the first boss and off_* the second (column `comparison` names other pairs). nonstationary = switching + mixed + held-out (seed means over the 24 opponents).
 
 | Group | RL-oracle | RL-off | oracle − off (pp) | 95% CI (Welch t) |
 |---|---|---|---|---|
