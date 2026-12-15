@@ -699,6 +699,64 @@ of strategies. The rest of the gap sits in the non-stationary groups, where the 
 right on only 69–80% of turns. A better v1 would have to detect a switch faster, or tell the
 mixture apart, rather than add more features of the same kind.
 
+## Player model v2: catching a strategy switch
+
+Player model v1 left its gap in the switching and mixed opponents. Both of v1's posteriors
+are log-odds with exponential forgetting, so after a switch the old strategy's evidence has to
+decay away before the new one wins. v2 (`battle_engine/player_model_v2.py`) adds 10 features to
+the v1 block, from the same fitted behaviour table and nothing else:
+
+- **switch-aware posterior (4):** an HMM forward filter over the four archetypes. Between
+  turns the player keeps their strategy with probability 0.9 and otherwise moves to one of the
+  other three, so a switch costs one or two turns of evidence.
+- **mixture estimate (4):** a decayed average (0.85) of each turn's own normalised archetype
+  likelihoods. A pure strategy gives one dominant entry; a 70/30 mixed bot gives two.
+- **change score (1):** total-variation distance between the filter now and three turns ago.
+- **turns since the filter's argmax last changed (1)**, /10, capped at 1.
+
+### Gate (no training), `python -m training.pm2_checks`
+
+[`results/pm2_checks.md`](results/pm2_checks.md), the v1 gate battles (Heavy boss, gate
+seeds). **Gate A, switch detection: pass.** On the switching bots, 1–4 turns after the switch
+the filter names the new strategy on 78.8% of turns, against 60.9% for v1's best posterior
+(+17.9 pp; 1 turn after: 59.5% vs 13.0%). On single archetypes it is as accurate as v1 (97.7% vs
+98.0%). It is worse on mixed bots (66% vs 78% for v1 slow), because it follows the 30% turns;
+the mixture estimate is there for that case. A scripted boss that answers the filter's argmax
+(PM2) is better than PM1 on switching bots (34.2% vs 36.5–40.6% player wins) and worse on mixed
+ones (45.8% vs 41.1–44.7%), so it is no better overall (38.6% vs 38.7%). The RL boss gets all
+the features and decides what to use.
+
+### Training and results
+
+5 seeds × 1M steps, `python -m training.train --exp4 --variant v2 --seed <0-4>`, the
+Experiment 4 setup with the v2 block. The container restarted three times during these runs, so
+`train.py` now saves a checkpoint every evaluation interval and `--resume` continues from it.
+No v2 run finished from a checkpoint: each restart hit a seed before its first checkpoint, and
+that seed was retrained from scratch. Evaluation as before
+(`python -m training.evaluate --exp4 --n 400 --workers 4 --only RL-v2`).
+
+| Boss | old 7 | single | switching | mixed | held-out | all |
+|---|---|---|---|---|---|---|
+| RL-off | 7.5±0.4 | 19.9±1.3 | 33.7±1.1 | 27.0±0.6 | 29.5±1.0 | 23.5±0.5 |
+| RL-v1 | 5.6±1.0 | 14.1±0.8 | 29.6±0.6 | 24.5±0.7 | 27.2±0.8 | 20.2±0.4 |
+| **RL-v2** | **5.9±1.5** | **14.1±0.6** | **28.5±0.6** | **24.7±1.0** | **26.7±0.4** | **20.0±0.4** |
+| RL-oracle | 6.7±0.5 | 13.3±2.8 | 24.9±4.1 | 21.7±1.5 | 24.5±2.4 | 18.2±2.2 |
+
+- **v2 − off: −3.5 pp [−4.2, −2.9]**, significant in every group but the old 7.
+- **v2 − v1: −0.2 pp [−0.8, +0.4]** overall. The only significant gain is on the switching bots,
+  the case v2 was built for: **−1.1 pp [−2.0, −0.2]**. Mixed bots (+0.2) and held-out pairs
+  (−0.5 [−1.5, +0.6]) do not move.
+- v2 closes ~66% of the off–oracle gap (v1 ~62%). On mixed bots the oracle stays significantly
+  better (v2 − oracle +3.0 [+1.1, +4.9]).
+
+**Reading.** Faster switch detection is real at the feature level (+18 pp accuracy right after a
+switch) but it is worth about one point of win rate to the trained boss, and only against
+opponents that switch once. What remains of the gap is mostly the mixed bots. A player who
+mixes two strategies 70/30 cannot be predicted turn by turn, and the oracle only gives the
+mixture too, so the rest of the oracle's lead there likely comes from knowing the exact
+mixture from turn 1. Further gains from behaviour features look small. The browser game uses
+RL-v2 seed 0 (20.6% player wins over all opponents; best v1 seed: 20.8%).
+
 ## Playing in the browser (`web/`)
 
 The game runs as a static web page: `python -m web.build --model <model.zip> --pm <v1|v2>`
@@ -714,8 +772,9 @@ browser.
 - **Parity test.** `web/tests/make_traces.py` records Python battles (trained boss and
   GreedyBoss against random, greedy, archetype, switching and mixed bots, including the bots'
   own `battle.rng` draws), and `node web/tests/parity.test.js traces.json policy.json` replays
-  them in JS. On 60 battles every log line, every winner, every observation value (max
-  difference 0) and all 558 trained-boss decisions match.
+  them in JS. On 120 battles with RL-v2 every log line, every winner, every observation value
+  (max difference 0) and all 1,145 trained-boss and 329 GreedyBoss decisions match (and the
+  same on 60 battles with RL-v1).
 - **`web/src/levels.js`** is a campaign. Six teaching levels each open one mechanic against a
   scripted "shadow" boss on a modified copy of the data (`Engine.withBoss`: boss HP/stats,
   move list, phases): moves, energy and the telegraph; the type chart; heavy hits and
@@ -738,7 +797,7 @@ campaign does not change that.
 1. ✅ Battle engine, data, tests, CLI, batch simulator
 2. ✅ 5 archetype bots + scripted adaptive boss; balance pass v1
 3. ✅ Gymnasium environment (boss as agent, action masks, player-model features v0)
-4. ✅ In-fight player model (n-gram + archetype scores): under the stance rules v0 −2.2 pp and v1 −3.3 pp vs off
+4. ✅ In-fight player model (n-gram + archetype scores + switch detection): under the stance rules v0 −2.2 pp, v1 −3.3 pp and v2 −3.5 pp vs off
 5. ✅ Boss policy with MaskablePPO, with vs. without the player-model input (ablation)
 6. ✅ Archetype × boss win-rate matrix for the trained boss
 7. ✅ Front end: browser game (`web/`) with the trained policy running client-side and a teaching campaign
@@ -756,6 +815,7 @@ battle_engine/
   balance.py   archetype × boss win-rate matrix
   player_model.py  in-fight player features (v0)
   player_model_v1.py  v0 + n-grams + archetype posterior (fitted table: player_model_v1.json)
+  player_model_v2.py  v1 + switch-aware HMM filter, mixture estimate, change score
   envs/        Gymnasium env (AdaptiveBoss-v0)
   sim.py       batch simulation
   cli.py       play in the terminal
@@ -773,7 +833,8 @@ training/
   fit_player_model.py  fits the player-model v1 behaviour table
   pm1_checks.py      player-model v1 gates: identification and value (stance rules)
   pm1_control.py     which part of the v1 block the RL-v1 models use
+  pm2_checks.py      player-model v2 gates: switch detection and scripted value
   plots.py     README figures
-models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|on|oracle|v1>_s<seed>.zip)
+models/        trained policies (pm_<on|off>_s<seed>.zip, exp2_<off|on|oracle>_s<seed>.zip, exp3_<off|oracle>_s<seed>.zip, exp4_<off|on|oracle|v1|v2>_s<seed>.zip)
 results/       CSV/Markdown tables, learning curves, figures
 ```
