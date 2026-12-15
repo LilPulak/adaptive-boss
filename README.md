@@ -12,7 +12,7 @@ This repo is step 1: a headless, deterministic **battle engine** in pure Python.
 - **15 playable characters**, one per type. Each has a stat budget of 360 (390 for the Dragon), a passive ability and 4 signature moves.
 - **Simultaneous turns** as in Pokémon: switching resolves first, then move priority (+2 protect, +1 quick, 0, −1 heavy), then speed.
 - **Shared energy** instead of PP: start at 4, max 10, +2 per turn. Heavy moves cost 4.
-- **Status effects**: burn, escalating poison, stun, freeze, confusion and fear. There are also **marks** (Wet, Root, Shadow) that trigger **type reactions**, such as Wet + Lightning = Electroshock (×1.5 and a stun chance).
+- **Status effects**: burn, escalating poison, stun, freeze, confusion and fear. There are also **marks** (Wet, Root, Shadow) that trigger **type reactions**, such as Wet + Lightning = Electroshock (×2 and a stun chance).
 - **The boss, "Yankı"** (Echo):
   - It telegraphs the *category* of its next move before you choose. The move's type stays hidden unless you field Medyum.
   - It has 3 HP-based phases.
@@ -25,12 +25,18 @@ The full design doc (mechanics, archetypes, AI plan) is kept separately. The dat
 ## Quick start
 
 ```bash
-pip install -r requirements.txt   # gymnasium + numpy (the engine alone needs nothing)
-python -m pytest            # 80 tests
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest
 python -m battle_engine.balance --n 400                            # archetype × boss matrix
 python -m battle_engine.cli --team kor dalga filiz --boss greedy   # play in the terminal
 python -m battle_engine.sim --n 1000 --player greedy --boss greedy # batch simulation
 ```
+
+## Play in your browser
+
+`python -m http.server -d web 8000` ile oyunu aç, ardından **Tür & kombo rehberi**ni kullan. Rehber hem bölüm ekranında hem maç içinde açılır. Saldırı ve savunma eşleşmeleri oyun verisinden okunur; reaksiyonlar, durumlar ve Yankı'nın duruşları ayrı sekmelerde açıklanır.
+
+Yalnızca finalde gerçek Yankı'yı yendikten sonra bir oynanış özeti oluşturulur. Son 20 özet bu tarayıcıda tutulur. GitHub paylaşımı statik sürümde kapalıdır; özel depoya isteğe bağlı, şifreli kayıt için [kayıt sunucusu kılavuzuna](collector/README.md) bak. Bu özetler tarayıcının bildirdiği, doğrulanmamış zaferlerdir; eğitim verisine doğrudan beslenmez.
 
 ## Balance v1
 

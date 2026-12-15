@@ -32,7 +32,7 @@
   let progress = 0;
   try { progress = Math.min(LEVELS.length - 1, +(localStorage.getItem("yanki-progress") || 0)); } catch {}
   const tc = (t) => TYPE_COLORS[t] || ["#e9e3d3", "#bdb5a2"];
-  const chip = (t) => `<span class="chip" style="background:${tc(t)[0]}">${esc(data.type_names[t] || "Türsüz")}</span>`;
+  const chip = (t) => `<span class="chip" style="--type:${tc(t)[0]}">${esc(data.type_names[t] || "Türsüz")}</span>`;
 
   function describeMove(m) {
     const out = [];
@@ -83,6 +83,10 @@
     $("titleBoss").innerHTML = `<svg class="sprite" viewBox="0 0 260 200"><g class="waves">${[40, 70, 100, 130].map((r) => `<circle cx="130" cy="96" r="${r}" stroke-width="2"/>`).join("")}</g></svg>` + bossSvg("psisik", "yansitma");
     try {
       data = loadData(await fetchJson("game_data.json", "Oyun verisi"));
+      window.Guide.init(data, () => ({
+        battle: $("battle").classList.contains("hidden") ? null : b,
+        type: lv ? data.species[focus || picked[0] || pool()[0]].type : data.types[0],
+      }));
       renderLevels();
       const spec = await fetchJson("boss_policy.json", "Yankı'nın beyni");
       policy = new Policy(spec);
@@ -90,7 +94,7 @@
     } catch (e) {
       $("loadNote").textContent = `Yüklenemedi: ${e.message}. Sayfayı yenilemeyi dene.`;
     }
-    if (data) renderLevels();
+    if (data) { renderLevels(); if (lv?.final) renderSetup(); }
   }
 
   // ---------------------------------------------------------------- levels + setup
@@ -117,7 +121,9 @@
     $("setup").classList.remove("hidden");
     renderLevels();
     renderSetup();
-    $("setup").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("lvTitle").tabIndex = -1;
+    $("lvTitle").focus({ preventScroll: true });
+    $("setup").scrollIntoView({ block: "start" });
   }
   $("backLv").addEventListener("click", () => { $("setup").classList.add("hidden"); lv = null; renderLevels(); });
   function pool() { return lv.team || lv.choose || data.speciesIds; }
@@ -153,11 +159,17 @@
     else if (n === 1) picked = [id];
     else if (picked.length < n) picked.push(id);
     renderSetup();
+    $(`c-${id}`).focus({ preventScroll: true });
   });
   $("start").addEventListener("click", () => startBattle(picked.slice()));
   $("quit").addEventListener("click", () => { if (busy) return; $("battle").classList.add("hidden"); $("select").classList.remove("hidden"); renderLevels(); if (lv) renderSetup(); });
 
   // ---------------------------------------------------------------- battle
+  function setBusy(value) {
+    busy = value;
+    $("battleGuide").disabled = $("quit").disabled = value;
+  }
+
   function startBattle(team) {
     if (lv.free) { try { localStorage.setItem("yanki-team", JSON.stringify(team)); } catch {} }
     lastTeam = team;
@@ -175,6 +187,8 @@
     $("meta").textContent = `${lv.final ? "Final" : `Bölüm ${lvIndex + 1}`}: ${lv.title}`;
     addLog([lv.bossType ? `${b.boss.name} ${data.type_names[b.boss.type]} türünde.` : `${b.boss.name} takımına bakıp ${data.type_names[b.boss.type]} kabuğunu seçti.`], true);
     nextTurn();
+    $("turnTitle").tabIndex = -1;
+    $("turnTitle").focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }
 
@@ -183,7 +197,7 @@
     b.begin_turn();
     $("narr").textContent = "Hamleni seç.";
     renderAll();
-    busy = false;
+    setBusy(false);
   }
 
   function renderAll() {
@@ -233,7 +247,7 @@
   function effLabel(m) {
     if (m.power <= 0 || m.type === "none") return "";
     const x = data.type_multiplier(m.type, b.boss.type);
-    return { 0: "Etkisiz", 0.5: "Zayıf", 2: "Süper" }[x] || "";
+    return { 0: "Bağışık ×0", 0.5: "Zayıf ×0,5", 2: "Güçlü ×2" }[x] || "";
   }
   function renderActions() {
     const el = $("actions");
@@ -250,8 +264,8 @@
     const moves = keys.has("m:dinlen") ? ["dinlen"] : h.moves;
     el.innerHTML = `<h3>${esc(h.name)} ne yapsın? Enerjin ${b.player_energy}.</h3><div class="moves">${moves.map((id) => {
       const m = data.moves[id], ok = keys.has("m:" + id), ef = effLabel(m);
-      return `<button class="mv" id="m-${id}" ${ok ? "" : "disabled"} style="background:linear-gradient(135deg,${tc(m.type)[0]},${tc(m.type)[0]} 60%,${tc(m.type)[1]})">
-        ${ef ? `<span class="ef">${ef}</span>` : ""}<span class="nm">${esc(m.name)}</span><span class="ds">${esc(CAT[m.category])} · ${m.energy} EN${describeMove(m) ? " · " + esc(describeMove(m)) : ""}</span></button>`;
+      return `<button class="mv" id="m-${id}" ${ok ? "" : "disabled"} style="--type:${tc(m.type)[0]}">
+        ${ef ? `<span class="ef">${ef}</span>` : ""}<span class="nm">${esc(m.name)}</span><span class="ds">${data.type_names[m.type] ? esc(data.type_names[m.type]) + " · " : ""}${esc(CAT[m.category])} · ${m.energy} enerji${describeMove(m) ? " · " + esc(describeMove(m)) : ""}</span></button>`;
     }).join("")}</div><div class="swaps">${b.team.map((x, i) => i === b.active ? "" : swapBtn(i, `s-${i}`, !keys.has("s:" + i))).join("")}</div>`;
   }
   function swapBtn(i, id, disabled = false) {
@@ -287,7 +301,7 @@
   // ---------------------------------------------------------------- input
   $("actions").addEventListener("click", async (e) => {
     const btn = e.target.closest("button");
-    if (!btn || btn.disabled || busy || !b) return;
+    if (!btn || btn.disabled || busy || !b || $("guide").open) return;
     const id = btn.id;
     let action = null;
     if (id.startsWith("m-")) action = A.move(id.slice(2));
@@ -295,7 +309,7 @@
     else if (id === "act-r") action = A.recharge();
     else if (id.startsWith("r-")) return doReplace(+id.slice(2));
     if (!action) return;
-    busy = true;
+    setBusy(true);
     $("actions").querySelectorAll("button").forEach((x) => { x.disabled = true; });
     addLog([`Tur ${b.turn}`], true);
     const start = b.log.length;
@@ -305,7 +319,7 @@
     afterResolve();
   });
   async function doReplace(i) {
-    busy = true;
+    setBusy(true);
     const start = b.log.length;
     b.replace(i);
     await animate(b.events, start);
@@ -314,7 +328,7 @@
   }
   function afterResolve() {
     if (b.over) { renderAll(); return showEnd(); }
-    if (b.awaiting_replacement) { renderAll(); $("intent").classList.add("hidden"); $("narr").textContent = "Yerine kimi gönderiyorsun?"; busy = false; return; }
+    if (b.awaiting_replacement) { renderAll(); $("intent").classList.add("hidden"); $("narr").textContent = "Yerine kimi gönderiyorsun?"; setBusy(false); return; }
     nextTurn();
   }
 
@@ -414,20 +428,21 @@
 
   // ---------------------------------------------------------------- end
   function showEnd() {
-    busy = false;
+    setBusy(false);
     const won = b.winner === "player";
     $("coach").textContent = "";
-    let guess = "";
+    let guess = "", playstyle = null;
     if (lv.final && b.history.length) {
       const r = policy.read(b), p = policy.pm === "v2" ? r.filter : r.slow, k = window.Brain.ARCHETYPES;
-      guess = ` Yankı seni sonunda ${ARCH[k[p.indexOf(Math.max(...p))]][0]} olarak okumuştu.`;
+      playstyle = k[p.indexOf(Math.max(...p))];
+      guess = ` Yankı seni sonunda ${ARCH[playstyle][0]} olarak okumuştu.`;
     }
     if (won && lvIndex + 1 > progress) { progress = Math.min(LEVELS.length - 1, lvIndex + 1); try { localStorage.setItem("yanki-progress", String(progress)); } catch {} }
     const next = LEVELS[lvIndex + 1];
     let title, text, buttons;
     if (won && lv.final) {
       title = "Yankı'yı yendin!";
-      text = `${b.turn} tur sürdü.${guess} Bu boss'u yenen oyuncu azdır. Başka bir takımla tekrar dene: seni yine okumaya çalışacak.`;
+      text = `${b.turn} tur sürdü.${guess}`;
       buttons = `<button class="go" id="again">Tekrar dövüş</button><button class="ghost" id="back">Bölümler</button>`;
     } else if (won) {
       title = "Bölüm tamam!";
@@ -440,6 +455,7 @@
     }
     $("narr").textContent = won ? "Arena sessizleşti." : "Yankı'nın sesi arenayı dolduruyor.";
     $("end").innerHTML = `<div><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="start-row" style="justify-content:center">${buttons}</div></div>`;
+    if (won && lv.final) window.YankiRecap.mount($("end").firstElementChild, lv, b, playstyle);
     $("end").classList.remove("hidden");
     $("actions").innerHTML = "";
     $("again").addEventListener("click", () => startBattle(lastTeam));
