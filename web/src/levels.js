@@ -48,7 +48,7 @@
       id: "golge", title: "Gölgeyle tanışma", short: "Hamleler, enerji ve niyet",
       brief: "Yankı'nın küçük bir gölgesiyle başlıyorsun. Her tur gölge önce ne yapacağını gösterir, sonra sen hamleni seçersin. Kor'un hafif hamlesi enerji harcamaz, ağır hamlesi 4 enerji ister. Enerjin her tur 2 artar.",
       team: ["kor"], pick: 0,
-      boss: { name: "Gölge", hp: 240, atk: 40, def_: 130, moves: ["yanki_vurusu"], shell_min_phase: NO_SHELL, phases: NO_PHASES },
+      boss: { name: "Gölge", hp: 320, atk: 40, def_: 130, moves: ["yanki_vurusu"], shell_min_phase: NO_SHELL, phases: NO_PHASES },
       bossType: "doga", policy: () => new GreedyBoss(),
       tips: [
         { when: (b) => b.turn === 1, text: "Sağ üstteki baloncuk Gölge'nin niyeti: normal bir saldırı geliyor. Kıvılcım 0 enerjiyle vurur. Gölge Doğa türünde, Ateş ona süper etkili." },
@@ -86,7 +86,7 @@
       id: "degisim", title: "Takım ve kabuk değişimi", short: "Yedekler, karakter değiştirme, kabuk",
       brief: "Artık üç kişilik bir takımın var. Karakter değiştirmek her şeyden önce olur. Bu Gölge kabuğunu değiştirip türünü de değiştirebilir, ama bunu bir tur önceden söyler. Dikkat: Tahmin Vuruşu, sahaya yeni giren karaktere ×1.5 vurur.",
       team: ["dalga", "esinti", "hoyuk"], pick: 0,
-      boss: { name: "Kabuklu Gölge", hp: 330, atk: 55, def_: 75, moves: ["yanki_vurusu", "tahmin_vurusu"], shell_min_phase: 1 },
+      boss: { name: "Kabuklu Gölge", hp: 460, atk: 60, def_: 85, moves: ["yanki_vurusu", "tahmin_vurusu"], shell_min_phase: 1 },
       policy: () => new ShellBoss(),
       tips: [
         { when: (b) => intentIs(b, "kabuk"), text: "Kabuk çatlıyor! Gölge bu tur yeni türe geçiyor ve vuramıyor. Yeni türe karşı güçlü olan karakterine şimdi geç." },
@@ -99,8 +99,8 @@
       id: "kombo", title: "Reaksiyonlar ve durumlar", short: "Islak + Şimşek, Yanık, Zehir, Sersem",
       brief: "İşaretler ve durumlar birleşince reaksiyon olur. Islak bir hedefe Şimşek ×2 vurur ve sersemletebilir (Elektroşok). Islak hedefe Buz onu yavaşlatır. Bu takım tam bunun için. Yankı'nın faz 2'de Ağır Çöküş'ü açılır, dikkat.",
       team: ["dalga", "volt", "ayaz"], pick: 0,
-      boss: { name: "Yankı'nın Yankısı", hp: 420, moves: ["yanki_vurusu", "tahmin_vurusu", "agir_cokus"] },
-      bossType: "hava", policy: () => new HeavyBoss(),
+      boss: { name: "Yankı'nın Yankısı", hp: 500, atk: 62, moves: ["yanki_vurusu", "tahmin_vurusu", "agir_cokus"] },
+      policy: () => new HeavyBoss(),
       tips: [
         { when: (b) => b.turn === 1, text: "Önce Dalga'nın Su Sıçratma'sıyla Yankı'yı Islak bırak, sonra Volt'a geç ve Şimşek'le vur: Elektroşok ×2." },
         { when: (b) => !!b.boss.marks.islak && b.active_hero.type !== "simsek", text: "Yankı şu an Islak! Volt'a geçip Şimşek'le vurmanın tam zamanı." },
@@ -112,7 +112,7 @@
       id: "durus", title: "Duruşlar", short: "Gizli duruşlar ve oyun tarzın",
       brief: "Yankı'nın asıl silahı duruşlar. 4 tur sürerler ve niyet baloncuğunda sadece \"destek\" görünür. Yansıtma güçlendirmeni çalar, Kırıcı korumanı ve şifanı bozar, Gözcü sahaya gireni vurur, İrade onu durum etkilerine kapatır. Bu Yankı son altı hamlene bakıp duruş seçer. Takımını kendin kur.",
       free: true, pick: 3,
-      boss: { name: "Yankı'nın Gözü", hp: 460 },
+      boss: { name: "Yankı'nın Gözü", hp: 500, atk: 65 },
       policy: () => new StanceTeacher(),
       tips: [
         { when: (b) => b.stance === "yansitma", text: "Yansıtma Duruşu açık: güçlendirme yaparsan Yankı'ya gider. 4 tur boyunca güçlendirme yapma." },

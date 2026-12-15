@@ -90,6 +90,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .intent small{display:block;font-weight:600;color:#40514f;font-size:13px}
 .intent.agir{background:var(--coral)}
 .narr{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;background:linear-gradient(0deg,#061418ee,transparent);font-weight:600;min-height:44px}
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lv{background:var(--panel);border:2px solid transparent;border-radius:18px;padding:14px;text-align:left;display:grid;gap:4px;min-height:112px;align-content:start}
+.lv b{font-family:Unbounded,sans-serif;font-size:16px}
+.lv small{color:var(--mute);font-size:14px}
+.lv .st{font-size:13px;font-weight:700;color:var(--glass)}
+.lv.final{background:linear-gradient(135deg,#3a1f3f,#12363d);border-color:#ff74b0}
+.lv:disabled{opacity:.45;cursor:not-allowed}
+.lv[aria-current=true]{border-color:var(--gold)}
+.setup{margin-top:20px;background:var(--deep);border-radius:22px;padding:18px}
+.brief{max-width:70ch;color:var(--ink);font-size:17px;margin:10px 0 0}
+.coach{margin-top:12px;background:var(--gold);color:#1d1606;border-radius:18px;padding:12px 16px;font-weight:600}
+.coach:empty{display:none}
 /* actions */
 .actions{margin-top:12px;background:var(--panel);border-radius:22px;padding:12px}
 .actions h3{font-size:14px;color:var(--mute);font-family:Figtree,sans-serif;font-weight:700;margin:2px 4px 8px}
