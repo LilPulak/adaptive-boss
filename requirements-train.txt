@@ -1,0 +1,15 @@
+# Training, evaluation and plots, on top of the engine's requirements.
+# The saved models were made with Python 3.13, Stable-Baselines3 2.9.2, PyTorch 2.15 (CPU),
+# NumPy 2.5.3 and Gymnasium 1.4.0 (from models/*.zip -> system_info.txt).
+#
+# CPU-only PyTorch is much smaller than the default download:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-train.txt
+-r requirements.txt
+torch>=2.1
+stable-baselines3>=2.3,<3
+sb3-contrib>=2.3,<3
+tensorboard>=2.14
+matplotlib>=3.7
+scipy>=1.10
+pandas>=2.0
