@@ -4,152 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yankı: öğrenen boss</title>
-<meta name="claude:search" content="Sıra tabanlı bir boss dövüşü oyunu: 15 türden üç karakterlik bir takım kurup, oynayışını okuyan ve ona göre duruş değiştiren Yankı adlı boss'a karşı savaşırsın. Boss, pekiştirmeli öğrenmeyle eğitilmiş bir sinir ağıyla tarayıcıda oynar. Oyunu öğreten bölümlerle başlar, her bölümde yeni bir mekanik açılır ve son bölümde tam boss dövüşü gelir. Gece temalı bir arena, el çizimi yaratıklar ve boss'un seni nasıl okuduğunu gösteren bir panel var. Pokémon benzeri tür avantajlı bir dövüş oyunu.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Figtree:wght@400;600;700&display=swap">
-<style>
-:root{color-scheme:dark;--bg:#0e2a30;--deep:#081c20;--panel:#12363d;--line:#1f4d55;--ink:#f2ecdf;--mute:#a9c3bf;--glass:#8fe0c9;--coral:#ff6f59;--gold:#ffd86b;--hp:#7be38f}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Unbounded,Figtree,sans-serif;line-height:1.05;margin:0}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
-.hidden{display:none!important}
-/* ---------- title + team select ---------- */
-#select{padding-block:28px 48px}
-.hero-band{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;margin-bottom:28px}
-.hero-band h1{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-.02em}
-.hero-band p{color:var(--mute);max-width:56ch;margin:14px 0 0;font-size:17px}
-.boss-hero{position:relative;aspect-ratio:1.3;max-height:320px;justify-self:center;width:100%}
-.boss-hero .sprite{position:absolute;inset:0;width:100%;height:100%}
-.boss-hero .waves circle{fill:none;stroke:var(--glass);opacity:.18}
-.picked{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 16px}
-.slot{width:64px;height:64px;border-radius:16px;border:2px dashed var(--line);display:grid;place-items:center;background:var(--deep)}
-.slot .sprite{width:56px;height:56px}
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.card{background:var(--panel);border:2px solid transparent;border-radius:18px;padding:10px 10px 12px;text-align:left;display:grid;gap:4px;position:relative}
-.card:hover{border-color:var(--line)}
-.card[aria-pressed=true]{border-color:var(--gold);background:#16434b}
-.card .sprite{width:84px;height:84px;justify-self:center}
-.card b{font-family:Unbounded,sans-serif;font-size:15px}
-.card small{color:var(--mute);font-size:13px}
-.chip{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12.5px;font-weight:700;color:#10181a}
-.detail{background:var(--deep);border-radius:18px;padding:16px;margin-top:16px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px}
-.detail .sprite{width:96px;height:96px}
-.detail ul{margin:6px 0 0;padding-left:18px;color:var(--mute);font-size:14.5px}
-.stats{display:flex;gap:12px;flex-wrap:wrap;font-size:13.5px;color:var(--mute)}
-.start-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px}
-.go{background:var(--coral);color:#1b0d0a;border:0;border-radius:16px;padding:14px 26px;font-family:Unbounded,sans-serif;font-weight:700;font-size:17px;min-height:52px}
-.go:disabled{opacity:.4;cursor:not-allowed}
-.ghost{background:transparent;border:2px solid var(--line);border-radius:14px;padding:10px 16px;min-height:44px}
-/* ---------- battle ---------- */
-#battle{padding-block:16px 32px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
-.topbar h2{font-size:22px}
-.topbar .meta{color:var(--mute);font-size:14.5px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.hero-band{grid-template-columns:minmax(0,1fr)}.boss-hero{max-height:220px}}
-.arena{position:relative;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:
-  radial-gradient(120% 70% at 70% 10%,#1c5a63 0%,transparent 60%),
-  linear-gradient(180deg,#0b2329 0%,#123c44 58%,#1a4a4f 58.2%,#0f3238 100%)}
-.arena .stars{position:absolute;inset:0;opacity:.6}
-.plat{position:absolute;border-radius:50%;background:radial-gradient(closest-side,#2b6d6a,#174247 70%,transparent 72%)}
-.plat.b{right:6%;top:46%;width:40%;height:14%}
-.plat.h{left:4%;bottom:4%;width:42%;height:15%}
-#bossArt{position:absolute;right:9%;top:4%;width:34%;aspect-ratio:1}
-#heroArt{position:absolute;left:10%;bottom:9%;width:28%;aspect-ratio:1}
-#bossArt .sprite,#heroArt .sprite{width:100%;height:100%;overflow:visible}
-.bob{animation:bob 3.2s ease-in-out infinite}
-@keyframes bob{50%{transform:translateY(-4%)}}
-.boss-sprite .rings{transform-origin:120px 112px;animation:pulse 2.4s ease-out infinite}
-@keyframes pulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.15);opacity:0}}
-.boss-sprite .aura{transform-origin:120px 112px;animation:spin 9s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
-.hit{animation:hit .45s ease}
-@keyframes hit{20%{transform:translateX(-6%);filter:brightness(2.2)}45%{transform:translateX(5%)}70%{transform:translateX(-3%)}}
-.lunge-r{animation:lr .4s ease}@keyframes lr{40%{transform:translate(14%,-10%)}}
-.lunge-l{animation:ll .4s ease}@keyframes ll{40%{transform:translate(-12%,10%)}}
-.faint{animation:faint .7s ease forwards}@keyframes faint{to{transform:translateY(30%);opacity:0}}
-.flash{animation:flash .6s ease}@keyframes flash{30%{filter:brightness(2.6) saturate(.2)}}
-.float{position:absolute;font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(18px,3vw,30px);pointer-events:none;animation:fl 1.1s ease-out forwards;text-shadow:0 2px 0 #0008}
-@keyframes fl{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
-.hud{position:absolute;background:#0a2126e6;border-radius:16px;padding:8px 12px;width:min(46%,300px);font-size:14px}
-.hud.b{left:3%;top:4%}.hud.h{right:3%;bottom:6%}
-.hud .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.hud b{font-family:Unbounded,sans-serif;font-size:15px}
-.bar{height:10px;border-radius:99px;background:#06171a;overflow:hidden;margin:6px 0 4px;position:relative}
-.bar i{display:block;height:100%;background:var(--hp);border-radius:99px;transition:width .5s ease}
-.bar.low i{background:var(--gold)}.bar.crit i{background:var(--coral)}
-.bar .tick{position:absolute;top:0;bottom:0;width:2px;background:#0a2126}
-.pips{display:flex;gap:3px;flex-wrap:wrap}.pips span{width:9px;height:9px;border-radius:3px;background:#06171a}.pips span.on{background:var(--glass)}
-.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}.tags span{font-size:12.5px;padding:0 7px;border-radius:99px;background:#1f4d55}
-.tags span.bad{background:#6e2a22}.tags span.good{background:#2c5e3a}
-.intent{position:absolute;right:44%;top:31%;max-width:40%;background:var(--ink);color:#14201f;border-radius:18px 18px 4px 18px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.25;box-shadow:0 6px 0 #0005}
-.intent small{display:block;font-weight:600;color:#40514f;font-size:13px}
-.intent.agir{background:var(--coral)}
-.narr{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;background:linear-gradient(0deg,#061418ee,transparent);font-weight:600;min-height:44px}
-/* levels */
-.levels{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.lv{background:var(--panel);border:2px solid transparent;border-radius:18px;padding:14px;text-align:left;display:grid;gap:4px;min-height:112px;align-content:start}
-.lv b{font-family:Unbounded,sans-serif;font-size:16px}
-.lv small{color:var(--mute);font-size:14px}
-.lv .st{font-size:13px;font-weight:700;color:var(--glass)}
-.lv.final{background:linear-gradient(135deg,#3a1f3f,#12363d);border-color:#ff74b0}
-.lv:disabled{opacity:.45;cursor:not-allowed}
-.lv[aria-current=true]{border-color:var(--gold)}
-.setup{margin-top:20px;background:var(--deep);border-radius:22px;padding:18px}
-.brief{max-width:70ch;color:var(--ink);font-size:17px;margin:10px 0 0}
-.coach{margin-top:12px;background:var(--gold);color:#1d1606;border-radius:18px;padding:12px 16px;font-weight:600}
-.coach:empty{display:none}
-/* actions */
-.actions{margin-top:12px;background:var(--panel);border-radius:22px;padding:12px}
-.actions h3{font-size:14px;color:var(--mute);font-family:Figtree,sans-serif;font-weight:700;margin:2px 4px 8px}
-.moves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mv{border:0;border-radius:16px;padding:10px 12px;text-align:left;min-height:76px;display:grid;gap:2px;color:#10181a;position:relative}
-.mv .nm{font-family:Unbounded,sans-serif;font-weight:700;font-size:15px}
-.mv .ds{font-size:13.5px;opacity:.85}
-.mv .ef{position:absolute;right:10px;top:8px;font-size:12.5px;font-weight:800;background:#10181a;color:var(--ink);padding:0 7px;border-radius:99px}
-.mv:disabled{filter:grayscale(.8) brightness(.55);cursor:not-allowed}
-.mv:not(:disabled):hover{transform:translateY(-2px)}
-.swaps{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.sw{display:flex;align-items:center;gap:8px;background:var(--deep);border:2px solid var(--line);border-radius:14px;padding:4px 12px 4px 4px;min-height:52px}
-.sw .sprite{width:44px;height:44px}
-.sw small{display:block;color:var(--mute);font-size:13px}
-.sw:disabled{opacity:.35;cursor:not-allowed}
-/* side */
-.side{display:grid;gap:16px;align-content:start}
-.box{background:var(--panel);border-radius:22px;padding:14px 16px}
-.box h3{font-size:16px;margin-bottom:8px}
-.read .r{display:grid;grid-template-columns:76px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px;margin:6px 0}
-.read .r .bar{margin:0;height:12px}
-.read .r .bar i{background:var(--glass)}
-.read .r.top .bar i{background:var(--coral)}
-.read p{margin:6px 0 0;color:var(--mute);font-size:14px}
-.log{max-height:300px;overflow:auto;font-size:14px;display:grid;gap:2px;padding-right:4px}
-.log div{color:var(--mute)}.log div.t{color:var(--ink);font-weight:700;margin-top:6px}
-.log div.boss{color:#ffc2b8}
-details{color:var(--mute);font-size:14.5px}details summary{cursor:pointer;color:var(--ink);font-weight:700;min-height:32px}
-details p{margin:6px 0}
-/* end */
-.end{position:absolute;inset:0;display:grid;place-items:center;background:#061418cc;text-align:center;padding:20px}
-.end h2{font-size:clamp(32px,6vw,56px)}
-.end p{color:var(--mute);max-width:44ch;margin:10px auto 18px}
-@media(max-width:600px){.arena{aspect-ratio:4/5}#bossArt{width:54%;top:17%;right:2%}.plat.b{top:47%;right:0;width:58%}
-#heroArt{width:42%;bottom:15%;left:5%}.plat.h{width:58%;bottom:10%}.hud{width:60%;font-size:13px;padding:6px 10px}.hud b{font-size:14px}
-.hud.h{bottom:12%}.intent{right:auto;left:3%;top:22%;max-width:46%;font-size:14px;padding:8px 11px}.narr{font-size:14px;padding:8px 12px}
-.moves{grid-template-columns:minmax(0,1fr)}.mv{min-height:60px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+<meta name="description" content="Sıra tabanlı bir boss dövüşü oyunu: 15 türden üç karakterlik bir takım kurup, oynayışını okuyan ve ona göre duruş değiştiren Yankı adlı boss'a karşı savaşırsın. Boss, pekiştirmeli öğrenmeyle eğitilmiş bir sinir ağıyla tarayıcıda oynar. Oyunu öğreten bölümlerle başlar, her bölümde yeni bir mekanik açılır ve son bölümde tam boss dövüşü gelir. Gece temalı bir arena, el çizimi yaratıklar ve boss'un seni nasıl okuduğunu gösteren bir panel var. Pokémon benzeri tür avantajlı bir dövüş oyunu.">
+<link rel="stylesheet" href="src/game.css">
+<link rel="stylesheet" href="src/guide.css">
+<link rel="stylesheet" href="src/recap.css">
 </head>
 <body>
 <section id="select" class="wrap">
   <div class="hero-band">
     <div>
       <h1>Yankı seni izliyor</h1>
-      <p>Yankı seni oynadıkça tanıyan bir boss. Güç mü topluyorsun, korunup iyileşiyor musun, karakter mi değiştiriyorsun, onu mu sersemletiyorsun? Ona göre seni bekler. Önce gölgeleriyle dövüşerek oyunu öğren, her bölümde yeni bir mekanik açılır. Son bölümde her şey açık: Yankı'nın kendisi.</p>
-      <p id="loadNote">Boss'un beyni yükleniyor…</p>
+      <p>Her hamlen bir ipucu. Yankı, nasıl dövüştüğünü öğrenip sana karşı taktik değiştirir. Önce gölgeleriyle antrenman yap, sonra üç kişilik takımınla Yankı’ya meydan oku.</p>
+      <button type="button" class="ghost guide-open" id="openGuide" aria-haspopup="dialog" aria-controls="guide" disabled>Savaş rehberi</button>
+      <p id="loadNote" role="status">Boss'un beyni yükleniyor…</p>
     </div>
     <div class="boss-hero" id="titleBoss"></div>
   </div>
@@ -164,6 +31,7 @@ details p{margin:6px 0}
     <div class="detail" id="detail"></div>
     <div class="start-row">
       <button class="go" id="start" disabled>Dövüşe başla</button>
+      <button type="button" class="ghost guide-open" id="teamGuide" aria-haspopup="dialog" aria-controls="guide" disabled>Savaş rehberi</button>
       <button class="ghost" id="backLv">Bölümlere dön</button>
     </div>
   </div>
@@ -173,6 +41,7 @@ details p{margin:6px 0}
   <div class="topbar">
     <h2 id="turnTitle">Tur 1</h2>
     <span class="meta" id="meta"></span>
+    <button type="button" class="ghost guide-open" id="battleGuide" aria-haspopup="dialog" aria-controls="guide" disabled>Savaş rehberi</button>
     <button class="ghost" id="quit">Bölümlere dön</button>
   </div>
   <div class="grid">
@@ -185,7 +54,7 @@ details p{margin:6px 0}
         <div class="hud b" id="bossHud"></div>
         <div class="hud h" id="heroHud"></div>
         <div class="intent" id="intent"></div>
-        <div class="narr" id="narr"></div>
+        <div class="narr" id="narr" role="status"></div>
         <div class="end hidden" id="end"></div>
       </div>
       <div class="coach" id="coach"></div>
@@ -194,24 +63,30 @@ details p{margin:6px 0}
     <aside class="side">
       <div class="box read" id="read"></div>
       <div class="box"><h3>Savaş günlüğü</h3><div class="log" id="log"></div></div>
-      <div class="box">
-        <details>
-          <summary>Nasıl oynanır</summary>
-          <p>Her tur Yankı önce niyetini gösterir: saldırı, ağır saldırı, destek ya da kabuk değişimi. Sonra sen hamleni seçersin. Değişim her zaman önce olur, sonra öncelik, sonra hız.</p>
-          <p>Enerji paylaşılır: 4 ile başlarsın, her tur +2, en fazla 10. Ağır hamleler 4 enerji ister.</p>
-          <p>Yankı 4 turluk duruşlara geçer ve sadece "destek" diye görünür. Yansıtma kendine verdiğin güçlendirmeyi çalar, Kırıcı korumanı ve iyileşmeni bozar (şifan ona gider), Gözcü sahaya giren karakterini %35 vurur, İrade onu sersemletme ve zayıflatmaya kapatır.</p>
-          <p>40. turdan sonra Tükeniş başlar: koruma ve iyileşme işe yaramaz.</p>
-          <p>Islak hedefe Şimşek ×2 (Elektroşok), Kök'lü hedefe Ateş ×2 (Orman Yangını), Gölge'li hedefe Işık ×1.5 (Tutulma).</p>
-        </details>
-      </div>
     </aside>
   </div>
 </section>
 
+<dialog id="guide" aria-labelledby="guideTitle">
+  <header>
+    <h2 id="guideTitle">Savaş rehberi</h2>
+    <button type="button" class="ghost" id="guideClose" autofocus>Kapat</button>
+  </header>
+  <nav aria-label="Rehber konuları">
+    <button type="button" data-section="types">Türler</button>
+    <button type="button" data-section="combos">Kombolar</button>
+    <button type="button" data-section="effects">Etkiler</button>
+    <button type="button" data-section="rules">Kurallar</button>
+  </nav>
+  <div id="guideContent" tabindex="0" role="region" aria-label="Rehber içeriği"></div>
+</dialog>
 <script src="src/engine.js"></script>
 <script src="src/brain.js"></script>
 <script src="src/sprites.js"></script>
 <script src="src/levels.js"></script>
+<script src="src/guide-data.js"></script>
+<script src="src/guide.js"></script>
+<script src="src/recap.js"></script>
 <script src="src/game.js"></script>
 </body>
 </html>
