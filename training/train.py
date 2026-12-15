@@ -16,6 +16,10 @@ Player model v1 (stance rules, TRAIN3): --exp4 --variant v1 sees the v1 player m
 
     python -m training.train --exp4 --variant v1 --seed 0      # -> models/exp4_v1_s0.zip
 
+Player model v2 (v1 + switch detection, player_model_v2):
+
+    python -m training.train --exp4 --variant v2 --seed 0      # -> models/exp4_v2_s0.zip
+
 Writes:
     models/<out>.zip            final policy
     runs/<out>/                 TensorBoard logs
@@ -158,7 +162,7 @@ class PeriodicEval(BaseCallback):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--player-model", choices=("on", "off"), default="on")
-    ap.add_argument("--variant", choices=("off", "on", "oracle", "v1"), default=None,
+    ap.add_argument("--variant", choices=("off", "on", "oracle", "v1", "v2"), default=None,
                     help="Experiment 2: off / on (player model) / oracle (player model + true "
                          "opponent strategy). Implies --pool train; overrides --player-model.")
     ap.add_argument("--exp3", action="store_true",
@@ -181,15 +185,15 @@ def main():
     use_oracle = args.variant == "oracle"
     ruleset = "durus" if args.exp4 else "base"
     pm_version = "v0"
-    if args.variant == "v1" and not args.exp4:
-        ap.error("--variant v1 needs --exp4")
+    if args.variant in ("v1", "v2") and not args.exp4:
+        ap.error(f"--variant {args.variant} needs --exp4")
     if args.variant == "on" and args.exp3:
         ap.error("--exp3 needs --variant off or oracle")
     if args.exp3 or args.exp4:
-        if args.variant not in ("off", "oracle", "v1", "on"):
+        if args.variant not in ("off", "oracle", "v1", "v2", "on"):
             ap.error("--exp3/--exp4 need --variant off or oracle (or v1/on with --exp4)")
-        use_pm = args.variant in ("v1", "on")       # on = the v0 block only (v1 control)
-        pm_version = "v1" if args.variant == "v1" else "v0"
+        use_pm = args.variant in ("v1", "v2", "on")       # on = the v0 block only (v1 control)
+        pm_version = args.variant if args.variant in ("v1", "v2") else "v0"
         pool = args.pool or "train3"
         name = args.out or f"{'exp4' if args.exp4 else 'exp3'}_{args.variant}_s{args.seed}"
     elif args.variant:

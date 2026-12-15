@@ -524,7 +524,7 @@ EXP3_HELDOUT = ([f"switch3_{a}_{b}" for a, b in HELD_OUT_PAIRS]
                 + [f"mix3_{a}_{b}" for a, b in HELD_OUT_PAIRS])
 EXP3_OPPONENTS = OPPONENTS + COMMON_SINGLES + EXP3_SWITCH + EXP3_MIX + EXP3_HELDOUT
 EXP3_GROUPS = ("old", "single", "switching", "mixed", "held-out")
-EXP3_LABELS = ("Greedy", "Counter", "Heavy", "PM1-slow", "StanceOracle", "RL-off", "RL-on", "RL-oracle", "RL-v1")
+EXP3_LABELS = ("Greedy", "Counter", "Heavy", "PM1-slow", "StanceOracle", "RL-off", "RL-on", "RL-oracle", "RL-v1", "RL-v2")
 
 
 def group_of3(name: str) -> str:
@@ -547,7 +547,7 @@ def _exp3_bosses(models_dir: Path, prefix: str = "exp3"):
         out += [("Heavy", "", "", ("heavy", None)), ("PM1-slow", "", "", ("pm1_slow", None)),
                 ("StanceOracle", "", "", ("stance_oracle", None))]
     for p in sorted(models_dir.glob(f"{prefix}_*_s*.zip")):
-        m = re.match(rf"{prefix}_(off|oracle|v1|on)_s(\d+)$", p.stem)
+        m = re.match(rf"{prefix}_(off|oracle|v1|v2|on)_s(\d+)$", p.stem)
         if m:
             out.append((f"RL-{m.group(1)}", m.group(1), m.group(2), ("model", str(p))))
     return out
@@ -565,8 +565,8 @@ def _make_boss3(spec, variant):
     if kind == "pm1_slow":   # scripted v1 reader (training/pm1_checks.py)
         from training.pm1_checks import BOSSES
         return BOSSES["PM1-slow"]()
-    return TrainedBoss(path, use_player_model=variant in ("v1", "on"), use_oracle=variant == "oracle",
-                       player_model_version="v1" if variant == "v1" else "v0")
+    return TrainedBoss(path, use_player_model=variant in ("v1", "v2", "on"), use_oracle=variant == "oracle",
+                       player_model_version=variant if variant in ("v1", "v2") else "v0")
 
 
 def _eval_one3(job):
@@ -662,7 +662,8 @@ def summarize_exp3(raw, turns, out, prefix):
     write_csv(out / f"{prefix}_group_means.csv", gm.to_dict("records"))
     eff, md = [], []
     for x, y in (("RL-oracle", "RL-off"), ("RL-v1", "RL-off"), ("RL-v1", "RL-oracle"),
-                 ("RL-on", "RL-off"), ("RL-v1", "RL-on")):
+                 ("RL-on", "RL-off"), ("RL-v1", "RL-on"), ("RL-v2", "RL-off"), ("RL-v2", "RL-v1"),
+                 ("RL-v2", "RL-oracle")):
         if not ((gm.boss == x).any() and (gm.boss == y).any()):
             continue
         xs, ys = x[3:], y[3:]

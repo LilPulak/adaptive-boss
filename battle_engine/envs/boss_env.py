@@ -20,7 +20,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from .. import player_model, player_model_v1
+from .. import player_model, player_model_v1, player_model_v2
 from ..bots import (ARCHETYPES, MIXABLE, ArchetypeBot, MixedBot, SwitchingBot,
                     with_common_moveset)
 from ..data import load_data
@@ -54,7 +54,7 @@ def boss_action_list(data) -> list:
 ORACLE_CLASSES = ("supurucu", "duvar", "pivot", "kombo", "kontrol", "greedy", "random")
 
 
-PLAYER_MODELS = {"v0": player_model, "v1": player_model_v1}
+PLAYER_MODELS = {"v0": player_model, "v1": player_model_v1, "v2": player_model_v2}
 
 
 def observation_size(data, use_oracle: bool = False, player_model_version: str = "v0") -> int:
@@ -137,7 +137,8 @@ def build_observation(b, data, *, use_player_model: bool = True, max_turns: int 
     # the boss's own stance (ruleset 'durus' only; absent in 'base', so its obs is unchanged)
     if data.stances:
         v += _onehot(b.stance, data.stances) + [b.stance_turns / 4]
-    # player model (zeros in the ablation); v1 = v0's block followed by n-grams + archetype scores
+    # player model (zeros in the ablation); v1 = v0's block followed by n-grams + archetype scores;
+    # v2 = v1's block followed by switch detection
     pmod = PLAYER_MODELS[player_model_version]
     pm = pmod.features(b) if use_player_model else np.zeros(pmod.N_FEATURES)
     parts = [np.asarray(v, dtype=np.float32), pm.astype(np.float32)]
