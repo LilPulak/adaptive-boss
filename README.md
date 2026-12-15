@@ -699,6 +699,40 @@ of strategies. The rest of the gap sits in the non-stationary groups, where the 
 right on only 69–80% of turns. A better v1 would have to detect a switch faster, or tell the
 mixture apart, rather than add more features of the same kind.
 
+## Playing in the browser (`web/`)
+
+The game runs as a static web page: `python -m web.build --model <model.zip> --pm <v1|v2>`
+writes `web/game_data.json` and `web/boss_policy.json`, then any static server works
+(`python -m http.server -d web`). It needs no server-side code: the trained boss plays in the
+browser.
+
+- **`web/src/engine.js`** is a line-by-line JavaScript port of the engine, including a
+  Python-compatible Mersenne Twister (`random.Random`), so the same seed gives the same battle.
+- **`web/src/brain.js`** rebuilds the boss observation (`build_observation`), the v0/v1/v2
+  player-model features and the MaskablePPO policy network (MLP, tanh, masked argmax). The
+  weights come from `web/export_policy.py` (base64 float32, ~670 kB).
+- **Parity test.** `web/tests/make_traces.py` records Python battles (trained boss and
+  GreedyBoss against random, greedy, archetype, switching and mixed bots, including the bots'
+  own `battle.rng` draws), and `node web/tests/parity.test.js traces.json policy.json` replays
+  them in JS. On 60 battles every log line, every winner, every observation value (max
+  difference 0) and all 558 trained-boss decisions match.
+- **`web/src/levels.js`** is a campaign. Six teaching levels each open one mechanic against a
+  scripted "shadow" boss on a modified copy of the data (`Engine.withBoss`: boss HP/stats,
+  move list, phases): moves, energy and the telegraph; the type chart; heavy hits and
+  protects; the team, switching and shell changes; marks, statuses and reactions; stances (a
+  readable reactive stance boss). The final level is Yankı under the unchanged `durus` rules
+  with the trained policy. The teaching levels are tuned with bot simulations: a greedy player
+  wins levels 1–2 always, level 3 needs protects (greedy 21%, protecting 100%), levels 4–6 are
+  won 45–100% of the time depending on how the bot plays. The final fight is the full `durus` fight measured above. They are content for the web game
+  only; no training data, rule or result above uses them.
+- **`web/src/sprites.js`** draws the 15 heroes (one silhouette per type) and Yankı, whose shell
+  plates take its current type and whose aura shows its stance, as SVG. The UI shows the boss's
+  telegraph, a contextual coach line in the teaching levels and, in the final, the boss's
+  current read of the player (the player-model posterior).
+
+The `durus` rules are still unbalanced for players (bots win 7–8% against the RL boss); the
+campaign does not change that.
+
 ## Roadmap
 
 1. ✅ Battle engine, data, tests, CLI, batch simulator
@@ -707,7 +741,7 @@ mixture apart, rather than add more features of the same kind.
 4. ✅ In-fight player model (n-gram + archetype scores): under the stance rules v0 −2.2 pp and v1 −3.3 pp vs off
 5. ✅ Boss policy with MaskablePPO, with vs. without the player-model input (ablation)
 6. ✅ Archetype × boss win-rate matrix for the trained boss
-7. Godot 4 front-end, policy exported to ONNX
+7. ✅ Front end: browser game (`web/`) with the trained policy running client-side and a teaching campaign
 
 ## Layout
 
@@ -725,6 +759,10 @@ battle_engine/
   envs/        Gymnasium env (AdaptiveBoss-v0)
   sim.py       batch simulation
   cli.py       play in the terminal
+web/
+  src/         engine.js (JS port), brain.js (observation + player models + policy), levels.js, sprites.js, game.js
+  export_policy.py, build.py   trained policy and game data for the page
+  tests/       Python-vs-JS parity test
 tests/
 training/
   train.py     MaskablePPO training + periodic evaluation

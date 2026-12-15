@@ -106,6 +106,26 @@ def evaluate_policy(model, use_player_model: bool, n_per_opponent: int = 50,
     return rows
 
 
+class Checkpoint(BaseCallback):
+    """Saves the model every `every` steps so a run cut off by a machine restart can resume
+    (--resume). A resumed run continues the same model and optimiser state, but the env and
+    sampling RNG streams restart, so it is not bit-identical to an uninterrupted run."""
+
+    def __init__(self, every: int, path: Path):
+        super().__init__()
+        self.every, self.path = every, path
+        self.next_at = every
+
+    def _on_training_start(self):
+        self.next_at = (self.num_timesteps // self.every + 1) * self.every
+
+    def _on_step(self) -> bool:
+        if self.num_timesteps >= self.next_at:
+            self.model.save(self.path)
+            self.next_at += self.every
+        return True
+
+
 class PeriodicEval(BaseCallback):
     def __init__(self, every: int, n_per_opponent: int, use_player_model: bool, csv_path: Path,
                  pool=None, use_oracle: bool = False, groups=None, ruleset: str = "base",
@@ -147,6 +167,9 @@ class PeriodicEval(BaseCallback):
               f"{100 * mean_boss:5.1f}%{by_group}  elapsed={time.time() - self.t0:6.0f}s", flush=True)
 
     def _on_training_start(self):
+        if self.num_timesteps > 0:          # resumed from a checkpoint: keep the curve so far
+            self.next_at = (self.num_timesteps // self.every + 1) * self.every
+            return
         if self.csv_path.exists():
             self.csv_path.unlink()
         self._run()
@@ -180,6 +203,8 @@ def main():
     ap.add_argument("--n-envs", type=int, default=min(os.cpu_count() or 1, 8))
     ap.add_argument("--eval-every", type=int, default=100_000)
     ap.add_argument("--eval-n", type=int, default=50, help="battles per opponent per evaluation")
+    ap.add_argument("--resume", action="store_true",
+                    help="continue from models/ckpt_<name>.zip if it exists (saved every --eval-every steps)")
     args = ap.parse_args()
 
     use_oracle = args.variant == "oracle"
@@ -220,14 +245,22 @@ def main():
     fns = [make_env(use_pm, args.seed, i, pool, use_oracle, ruleset, pm_version) for i in range(args.n_envs)]
     venv = SubprocVecEnv(fns, start_method="fork") if args.n_envs > 1 else DummyVecEnv(fns)
 
-    model = MaskablePPO("MlpPolicy", venv, seed=args.seed, verbose=0, device="cpu",
-                        tensorboard_log=str(ROOT / "runs"), **HYPERPARAMS)
+    ckpt = ROOT / "models" / f"ckpt_{name}.zip"
+    if args.resume and ckpt.exists():
+        model = MaskablePPO.load(ckpt, env=venv, device="cpu", tensorboard_log=str(ROOT / "runs"))
+        print(f"resumed {name} at step {model.num_timesteps}", flush=True)
+    else:
+        model = MaskablePPO("MlpPolicy", venv, seed=args.seed, verbose=0, device="cpu",
+                            tensorboard_log=str(ROOT / "runs"), **HYPERPARAMS)
     cb = PeriodicEval(args.eval_every, args.eval_n, use_pm, ROOT / "results/curves" / f"{name}.csv",
                       pool=eval_pool, use_oracle=use_oracle, groups=groups, ruleset=ruleset,
                       pm_version=pm_version)
     t0 = time.time()
-    model.learn(total_timesteps=args.steps, callback=cb, tb_log_name=name, reset_num_timesteps=True)
+    remaining = args.steps - model.num_timesteps
+    model.learn(total_timesteps=remaining, callback=[cb, Checkpoint(args.eval_every, ckpt)], tb_log_name=name,
+                reset_num_timesteps=model.num_timesteps == 0)
     model.save(ROOT / "models" / f"{name}.zip")
+    ckpt.unlink(missing_ok=True)
     venv.close()
     dt = time.time() - t0
     print(f"done: {name}  {model.num_timesteps} steps in {dt:.0f}s ({model.num_timesteps / dt:.0f} steps/s)")
