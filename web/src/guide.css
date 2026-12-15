@@ -1,0 +1,83 @@
+body:has(#guide[open]) { overflow: hidden; }
+#guide {
+  width: min(47rem, 96vw);
+  max-width: none;
+  height: min(45rem, 92vh);
+  height: min(45rem, 92dvh);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#guide[open] { display: flex; flex-direction: column; }
+#guide::backdrop { background: rgb(4 7 18 / .82); }
+#guide header, #guide nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .8rem 1rem;
+  gap: .5rem;
+}
+#guide h2 { font-size: clamp(1rem, 4vw, 1.3rem); margin: 0; }
+#guide nav { padding: 0 .65rem; gap: 0; border-bottom: 1px solid var(--line); }
+#guide button, #guide select { min-height: 44px; }
+#guide nav button {
+  flex: 1 1 auto;
+  padding: .6rem .12rem;
+  background: transparent;
+  font: inherit;
+  font-size: clamp(.83rem, 3.6vw, 1rem);
+  font-weight: 700;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--mute);
+  border-radius: 0;
+}
+#guide nav button[aria-pressed=true] { border-color: currentColor; color: var(--glass); }
+#guideContent {
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  flex: 1;
+}
+#guideContent:focus-visible { outline-offset: -3px; }
+#guideContent select {
+  font: inherit;
+  font-weight: 700;
+  margin-left: .5rem;
+  padding: .4rem;
+  width: min(65%, 17rem);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--deep);
+}
+#guideContent p { margin: .35rem 0; color: var(--mute); font-size: 1rem; line-height: 1.5; }
+#guideContent .guide-now {
+  margin: 0 0 .75rem;
+  padding: .7rem;
+  color: var(--ink);
+  background: var(--deep);
+  border-left: 3px solid var(--glass);
+}
+#guideContent strong { color: var(--gold); }
+#guideContent h3 { margin: 1.2rem 0 .45rem; color: var(--glass); font-size: 1.05rem; }
+#guideContent > h3:first-child { margin-top: 0; }
+#guideContent h4 { margin: 0; font-size: 1.05rem; color: var(--gold); }
+#guideContent h4 + p { color: var(--ink); font-weight: 700; }
+#guideContent article { padding: .65rem 0; border-top: 1px solid var(--line); }
+#guideRelations dl, #guideRelations dd { margin: 0; }
+#guideRelations dl div { padding: .55rem 0; border-top: 1px solid var(--line); }
+#guideRelations dt { margin-bottom: .3rem; font-weight: 700; }
+#guideRelations dd { display: flex; flex-wrap: wrap; gap: .32rem; }
+#guideRelations .chip { font-size: .9rem; }
+@media (min-width: 620px) {
+  #guideRelations { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  #guideContent, #guide header { padding-inline: 1.5rem; }
+}

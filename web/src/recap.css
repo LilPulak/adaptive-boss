@@ -1,0 +1,26 @@
+.win-recap {
+  max-width: 48ch;
+  margin: 16px auto 0;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.win-team { color: var(--ink); }
+.win-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 5px 0 10px;
+  padding: 0;
+  color: var(--glass);
+  list-style: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.win-note, .win-status { color: var(--mute); font-size: 14px; }
+.win-note, .win-share { margin-top: 8px; }
+.win-recap .win-share { border-color: var(--glass); color: var(--glass); }
+.win-recap .win-share:disabled { cursor: default; }
