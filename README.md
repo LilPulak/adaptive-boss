@@ -101,7 +101,8 @@ env = gym.make("AdaptiveBoss-v0")
 The boss was trained with **MaskablePPO** (sb3-contrib) in `BossEnv`: 2 parallel envs (`SubprocVecEnv`, one per core on the training machine), MLP [256, 256], lr 3e-4, n_steps 1024 per env, batch 2048, 10 epochs, γ 0.99, λ 0.95, entropy 0.01, clip 0.2. **6 runs**: player model on/off × seeds 0, 1, 2, 1M steps each (~16 min per run at ~1,050 steps/s). The game data, rules and reward were not changed.
 
 ```bash
-pip install torch sb3-contrib stable-baselines3 tensorboard matplotlib scipy pandas
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU-only PyTorch, much smaller
+pip install -r requirements-train.txt                              # SB3, sb3-contrib, tensorboard, plots
 python -m training.train --player-model on --seed 0          # -> models/pm_on_s0.zip, runs/, results/curves/
 python -m training.evaluate --n 400                          # -> results/eval_*.csv/.md, pm_effect.*, action_dist.csv
 python -m training.plots                                     # -> results/*.png

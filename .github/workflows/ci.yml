@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    # The engine, the env and every unit test. No ML libraries needed.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Balance smoke run
+        run: python -m battle_engine.balance --n 5
+
+  training-smoke:
+    # Checks that the training stack installs, a saved model still loads and plays,
+    # and a tiny training run finishes. Not a real training run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install (CPU-only PyTorch)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-train.txt -r requirements-dev.txt
+      - name: Saved model plays as a boss
+        run: python -m battle_engine.balance --n 3 --trained models/pm_on_s0.zip --player-model on
+      - name: Tiny training run
+        run: >
+          python -m training.train --player-model on --seed 0 --steps 2048 --n-envs 2
+          --eval-every 1000000 --eval-n 1 --out ci_smoke
+      - name: Imports of the evaluation and plot scripts
+        run: python -c "import training.evaluate, training.plots, training.oracle_control, training.pm1_control"
